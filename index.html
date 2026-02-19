@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Binary Search Tree Visualizer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --secondary: #ec4899;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+        }
+
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+
+        .controls {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input {
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s;
+            font-size: 16px;
+            width: 120px;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            font-size: 16px;
+        }
+
+        .btn-insert {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-insert:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-reset {
+            background-color: #ef4444;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background-color: #dc2626;
+        }
+
+        #canvas-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+            margin-bottom: 30px;
+            overflow: auto;
+            width: 100%;
+            max-width: 1000px;
+            border: 1px solid #e2e8f0;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+        }
+
+        .traversal-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .result-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-left: 5px solid var(--primary);
+        }
+
+        .result-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 18px;
+            color: #64748b;
+        }
+
+        .result-card span {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text);
+            word-break: break-all;
+        }
+
+        .desc {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🌳 BST Visualizer</h1>
+
+    <div class="controls">
+        <input type="number" id="nodeValue" placeholder="ระบุตัวเลข">
+        <button class="btn-insert" onclick="insertNode()">เพิ่มข้อมูล</button>
+        <button class="btn-reset" onclick="resetTree()">ล้างข้อมูล</button>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="treeCanvas" width="1000" height="500"></canvas>
+    </div>
+
+    <div class="traversal-results">
+        <div class="result-card">
+            <h3>Preorder</h3>
+            <span id="preorder">-</span>
+            <div class="desc">(Root → Left → Right)</div>
+        </div>
+        <div class="result-card" style="border-left-color: #10b981;">
+            <h3>Inorder</h3>
+            <span id="inorder">-</span>
+            <div class="desc">(Left → Root → Right)</div>
+        </div>
+        <div class="result-card" style="border-left-color: var(--secondary);">
+            <h3>Postorder</h3>
+            <span id="postorder">-</span>
+            <div class="desc">(Left → Right → Root)</div>
+        </div>
+    </div>
+
+    <script>
+        class Node {
+            constructor(value) {
+                this.value = value;
+                this.left = null;
+                this.right = null;
+            }
+        }
+
+        let root = null;
+        const canvas = document.getElementById('treeCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function insertNode() {
+            const val = parseInt(document.getElementById('nodeValue').value);
+            if (isNaN(val)) return;
+
+            const newNode = new Node(val);
+            if (!root) {
+                root = newNode;
+            } else {
+                addNode(root, newNode);
+            }
+            document.getElementById('nodeValue').value = '';
+            updateView();
+        }
+
+        function addNode(node, newNode) {
+            if (newNode.value < node.value) {
+                if (!node.left) node.left = newNode;
+                else addNode(node.left, newNode);
+            } else {
+                if (!node.right) node.right = newNode;
+                else addNode(node.right, newNode);
+            }
+        }
+
+        function resetTree() {
+            root = null;
+            updateView();
+        }
+
+        function updateView() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (root) drawNode(root, canvas.width / 2, 50, canvas.width / 4);
+            
+            // Update Traversal Text
+            document.getElementById('preorder').innerText = getPreorder(root).join(' → ') || '-';
+            document.getElementById('inorder').innerText = getInorder(root).join(' → ') || '-';
+            document.getElementById('postorder').innerText = getPostorder(root).join(' → ') || '-';
+        }
+
+        function drawNode(node, x, y, offset) {
+            ctx.beginPath();
+            ctx.arc(x, y, 22, 0, 2 * Math.PI);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+            ctx.strokeStyle = "#4f46e5";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "bold 16px Kanit";
+            ctx.textAlign = "center";
+            ctx.fillText(node.value, x, y + 6);
+
+            if (node.left) {
+                ctx.beginPath();
+                ctx.moveTo(x - 15, y + 15);
+                ctx.lineTo(x - offset + 10, y + 70 - 15);
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                drawNode(node.left, x - offset, y + 70, offset / 1.8);
+            }
+            if (node.right) {
+                ctx.beginPath();
+                ctx.moveTo(x + 15, y + 15);
+                ctx.lineTo(x + offset - 10, y + 70 - 15);
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                drawNode(node.right, x + offset, y + 70, offset / 1.8);
+            }
+        }
+
+        function getPreorder(node, list = []) {
+            if (!node) return list;
+            list.push(node.value);
+            getPreorder(node.left, list);
+            getPreorder(node.right, list);
+            return list;
+        }
+
+        function getInorder(node, list = []) {
+            if (!node) return list;
+            getInorder(node.left, list);
+            list.push(node.value);
+            getInorder(node.right, list);
+            return list;
+        }
+
+        function getPostorder(node, list = []) {
+            if (!node) return list;
+            getPostorder(node.left, list);
+            getPostorder(node.right, list);
+            list.push(node.value);
+            return list;
+        }
+    </script>
+</body>
+</html>
